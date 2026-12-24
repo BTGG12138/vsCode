@@ -1,0 +1,29 @@
+Buffer
+
+    rosidl：：Buffer<T>，用于生成 C++ 消息的内存容器，用于可变长度的原始数组字段
+（uint8[]、float32[]、......）。它默认表现得像 std：：vector<T>，并支持可插拔内存
+后端，这样厂商就可以用非 CPU 内存来支持这些字段。参见关于 rosidl：：Buffer 后端 。
+
+Buffer backend
+
+    一个实现 rosidl：：BufferBackend 接口的插件 ，用于教导 RMW 如何传输存储在厂商特定
+内存域（例如 GPU 内存）中的 rosidl：：Buffer。
+
+Tensor message
+
+    一个普通的 ROS 2 消息，例如 tensor_msgs/msg/ExperimentalTensor，携带张量元数据，
+并将原始张量字节存储在由 rosidl：：Buffer 支持的 uint8[] 字段中。像 torch_conversions
+这样的库可以将这些消息映射到框架原生的张量类型，而底层字节则使用常规缓冲后端，如
+cpu 或 cuda。
+
+Buffer descriptor
+
+    普通的 ROS 2 .msg 由 BufferBackend 生成，它沿线传输，替代了缓冲区支持字段的原始
+uint8[] 内容。序列化描述符不得超过 rosidl：：kMaxBufferDescriptorSize（4096 字节）。
+
+Acceptable backend list
+
+    rclcpp：：SubscriptionOptions：：acceptable_buffer_backends 的值（或在 rclpy 中
+acceptable_buffer_backends）。一份用逗号分隔的后端名称列表，是订阅愿意接收的;“CPU”
+（或“空”）指仅 CPU，“任何” 指任何已安装的后端，CPU 始终是默认可接受的。参见
+《使用 rosidl：：Buffer 后端操作指南》。
