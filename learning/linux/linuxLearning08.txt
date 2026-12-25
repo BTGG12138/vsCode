@@ -1,0 +1,36 @@
+
+#!/usr/bin/env bash
+set -u
+
+echo "[1/7] 清理 APT 缓存与无用依赖"
+sudo apt autoclean
+sudo apt clean
+sudo apt autoremove --purge -y
+sudo update-grub
+
+echo "[2/7] 清理 systemd 日志，只保留最近 7 天"
+sudo journalctl --vacuum-time=7d
+
+echo "[3/7] 清理缩略图缓存和回收站"
+rm -rf "$HOME/.cache/thumbnails/"*
+rm -rf "$HOME/.local/share/Trash/"*
+
+echo "[4/7] 清理 /tmp 中超过 1 天的临时文件"
+sudo find /tmp -mindepth 1 -mtime +1 -delete
+
+echo "[5/7] 清理已卸载软件的残留配置"
+dpkg -l | awk '/^rc/ {print $2}' | xargs -r sudo apt-get purge -y
+
+echo "[6/7] 清理 Snap 旧版本"
+if command -v snap >/dev/null 2>&1; then
+  snap list --all | awk '/disabled/{print $1, $3}' | while read -r name rev; do
+    sudo snap remove --purge "$name" --revision="$rev"
+  done
+fi
+
+echo "[7/7] 清理 Flatpak 未使用的运行时"
+if command -v flatpak >/dev/null 2>&1; then
+  flatpak uninstall --unused -y
+fi
+
+echo "清理完成。可用 df -h 查看磁盘空间。"

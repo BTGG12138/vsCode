@@ -9,3 +9,9 @@
 
 对于在计算机上运行的每个 ROS 2 进程，都会创建一个 DDS “参与者”。由于每个 DDS 参与者占用计算机上的两个端口，
 在一台计算机上运行超过 120 个 ROS 2 进程可能会溢出到其他域 ID 或临时端口。
+
+RCLCPP_DEBUG(node->get_logger(), "debug msg: %d", value);
+RCLCPP_INFO(node->get_logger(), "info msg: %s", text);
+RCLCPP_WARN(node->get_logger(), "warn msg");
+RCLCPP_ERROR(node->get_logger(), "error msg: %f", value);
+RCLCPP_FATAL(node->get_logger(), "fatal msg");
