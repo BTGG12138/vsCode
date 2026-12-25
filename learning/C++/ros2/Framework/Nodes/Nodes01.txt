@@ -1,0 +1,86 @@
+
+正如其他地方所解释的，ROS 2 用于通信的默认中间件是 DDS。在 DDS 中，让不同逻辑网络共享物理网络的主要机制称为域 ID。
+同一域内的 ROS 2 节点可以自由地发现并发送消息，而不同域的 ROS 2 节点则不能。所有 ROS 2 节点默认使用域 ID 0。
+为避免在同一网络上运行 ROS 2 的不同计算机组之间的干扰，应为每个组设置不同的域 ID。
+
+默认情况下，Linux 内核使用 32768-60999 端口作为临时端口。这意味着域 ID 0-101 和 215-232 可以安全使用，
+而不会与临时端口发生冲突。在 Linux 中，临时端口范围可以通过在 /proc/sys/net/ipv4/ip_local_port_range 中设置自定义值来配置。
+如果使用自定义临时端口范围，上述数值可能需要相应调整。
+
+对于在计算机上运行的每个 ROS 2 进程，都会创建一个 DDS “参与者”。由于每个 DDS 参与者占用计算机上的两个端口，
+在一台计算机上运行超过 120 个 ROS 2 进程可能会溢出到其他域 ID 或临时端口。
+
+RCLCPP_DEBUG(node->get_logger(), "debug msg: %d", value);
+RCLCPP_INFO(node->get_logger(), "info msg: %s", text);
+RCLCPP_WARN(node->get_logger(), "warn msg");
+RCLCPP_ERROR(node->get_logger(), "error msg: %f", value);
+RCLCPP_FATAL(node->get_logger(), "fatal msg");
+
+# ===== ROS 2 日志常用环境变量（进程级，影响该进程内所有节点）=====
+
+# 日志文件目录：非空则直接使用；为空则使用 $ROS_HOME/.log
+export ROS_LOG_DIR="$HOME/ros2_logs"
+
+# ROS 主目录：日志目录未显式指定时，日志会放到 $ROS_HOME/.log
+export ROS_HOME="$HOME/.ros"
+
+# 日志输出流：0/未设置 = stderr，1 = stdout
+export RCUTILS_LOGGING_USE_STDOUT=1
+
+# 输出流缓冲：0 = 无缓冲，1 = 行缓冲，未设置 = 使用流默认值
+export RCUTILS_LOGGING_BUFFERED_STREAM=0
+
+# 彩色输出：0 = 禁用，1 = 启用，未设置 = 自动判断 TTY
+export RCUTILS_COLORIZED_OUTPUT=1
+
+# 自定义日志格式
+export RCUTILS_CONSOLE_OUTPUT_FORMAT='[{severity}] [{date_time_with_ms}] [{name}] [{function_name}]: {message}'
+
+# 日志后端：默认 rcl_logging_spdlog；可设为 rcl_logging_noop 等
+export RCL_LOGGING_IMPLEMENTATION=rcl_logging_spdlog
+
+# spdlog 刷新周期：默认 5 秒；0 = 每条立即刷新；正整数 N = 每 N 秒刷新
+# 注意：非法值会导致初始化失败
+export RCL_LOGGING_SPDLOG_FLUSH_PERIOD_SECONDS=5
+
+节点 = 一个执行计算的进程，多个节点组成图，通过 topic / service / parameter server 通信。
+
+好处：故障隔离（崩一个不影响其他）、降低复杂度、接口最小化、可替换实现（甚至换语言）。
+
+每个运行节点有唯一 graph resource name（如 /hokuyo_node）和 node type（包名 + 可执行文件名）。
+注意：同一包里不要放同名可执行文件，否则 node type 解析会取第一个找到的。
+
+rosnode 命令行工具  
+ros2 node list  
+ros2 node info /node_name
+命令行重映射（Remapping）
+ros2 run pkg node --ros-args -r chatter:=/wg/chatter
+私有参数赋值
+_param:=value ros2 run pkg node --ros-args -p param:=1.0
+
+#include <rclcpp/rclcpp.hpp>
+#include <rclcpp_components/register_node_macro.hpp>
+
+namespace composition {
+class Talker : public rclcpp::Node {
+public:
+  explicit Talker(const rclcpp::NodeOptions & options) : Node("talker", options) {
+    // 只做初始化，不阻塞
+    pub_ = create_publisher<std_msgs::msg::String>("chatter", 10);
+    timer_ = create_wall_timer(std::chrono::seconds(1), [this]() { /* ... */ });
+  }
+private:
+  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr pub_;
+  rclcpp::TimerBase::SharedPtr timer_;
+};
+}
+RCLCPP_COMPONENTS_REGISTER_NODE(composition::Talker)
+
+class MyComponent : public rclcpp::Node {
+public:
+  explicit MyComponent(const rclcpp::NodeOptions & options)
+  : Node("my_component", options) {
+    // 只做初始化：建 publisher、subscription、timer
+  }
+};
+RCLCPP_COMPONENTS_REGISTER_NODE(MyComponent)  // 就这一行让容器能发现它

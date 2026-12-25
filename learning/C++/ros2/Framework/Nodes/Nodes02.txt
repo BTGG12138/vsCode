@@ -1,0 +1,7 @@
+ros2 run turtlesim turtlesim_node
+ROS2 节点列表会显示所有正在运行节点的名称。
+ros2 node list
+重新映射允许您将默认节点属性（如节点名称、主题名称或服务名称）重新分配到自定义值。
+ros2 run turtlesim turtlesim_node --ros-args --remap __node:=my_turtle
+ros2 节点信息命令显示节点的发布者、订阅者、服务和操作。这些是与该节点交互的 ROS 图连接。
+ros2 node info /my_turtle
