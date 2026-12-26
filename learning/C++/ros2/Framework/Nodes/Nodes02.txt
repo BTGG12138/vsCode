@@ -5,3 +5,40 @@ ros2 node list
 ros2 run turtlesim turtlesim_node --ros-args --remap __node:=my_turtle
 ros2 节点信息命令显示节点的发布者、订阅者、服务和操作。这些是与该节点交互的 ROS 图连接。
 ros2 node info /my_turtle
+
+使用 ros2 launch <package> <launch_file> 从单个启动文件同时运行多个节点。
+ros2 launch <package_name> <launch_file_name>
+
+假设你有一个普通的 rclcpp：：Node 可执行文件，你希望它与其他节点在同一进程中运行，以实现更高效的通信。
+我们先从一个直接继承 Node 的类开始，并且它也定义了一个主方法。
+namespace palomino
+{
+    class VincentDriver : public rclcpp::Node
+    {
+        // ...
+    };
+}
+int main(int argc, char * argv[])
+{
+    rclcpp::init(argc, argv);
+    rclcpp::spin(std::make_shared<palomino::VincentDriver>());
+    rclcpp::shutdown();
+    return 0;
+}
+
+这通常会作为可执行文件编译到你的 Cmake 中。
+# ...
+add_executable(vincent_driver src/vincent_driver.cpp)
+# ...
+install(TARGETS vincent_driver
+    DESTINATION lib/${PROJECT_NAME}
+)
+
+你的 package.xml 应该对 rclcpp_components 有依赖，比如说
+<depend>rclcpp_components</depend>
+
+你可能需要对类定义做的唯一更改，就是确保该类的构造函数接受 NodeOptions 参数。
+VincentDriver(const rclcpp::NodeOptions & options) : Node("vincent_driver", options)
+{
+  // ...
+}

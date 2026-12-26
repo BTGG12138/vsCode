@@ -1,0 +1,4 @@
+rclcpp_components
+rclcpp_components 是 ROS 2 中用于构建和运行可动态加载组件（Component） 的核心 C++ 包。
+它的核心设计思想是节点组合（Composition），即允许将多个功能独立的节点打包到同一个进程中运行，
+从而带来显著的性能优势，特别是在进程内通信（Intra-process communication）方面，可以避免不必要的序列化与网络传输开销。
