@@ -1,6 +1,6 @@
 {
     "C_Cpp.default.compilerPath": "/usr/bin/gcc",
-    "cmake.sourceDirectory": "/home/btgg/Desktop/vsSoup/_ws/cpp_demo",
+    "cmake.sourceDirectory": "/home/btgg/Desktop/vsSoup/_ws/**",
     "python.testing.pytestArgs": [
         "."
     ],
