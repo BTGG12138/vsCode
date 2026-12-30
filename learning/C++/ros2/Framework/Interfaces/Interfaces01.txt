@@ -32,4 +32,51 @@ ros2 topic info /turtle1/cmd_vel
 要获取关于某个主题的更详细信息，请使用 --verbose（或 -v）标志：
 ros2 topic info /turtle1/cmd_vel --verbose
 现在你可以在这个类型上运行 ros2 interface show <msg_type> 来了解它的详细信息。具体来说，是消息所期望的数据结构。
+ros2 topic pub <topic_name> <msg_type> '<args>'
+'<args>' 参数是传递给主题的实际数据，结构由 ros2 接口显示，6 查看消息定义 。
+要查看数据发布的速率，请运行：
+ros2 topic hz /turtle1/pose
+要查看某个主题所使用的带宽，请运行：
+ros2 topic bw /turtle1/pose
+To list the available topics of a given type, use:
+要列出某一类型可用的主题，请使用：
+ros2 topic find <topic_type>
 
+默认情况下，主题统计测量未启用。通过订阅配置选项为特定节点启用此功能后，该订阅将启用接收消息年龄和消息周期测量。
+数据以 statistics_msg/msg/MetricsMessage 的形式，在可配置的时间段（默认 1 秒）发布到可配置主题（默认 /statistics）。
+请注意，发布期间同时也是样本收集窗口期。
+
+ROS 2 用户可以自定义主题消息 ，格式为 .msg。然后，ROS 2 消息生成栈将其转换为 DDS 原生的 OMG IDL（接口定义语言） 消息格式。
+当数据结构中的一个或多个字段被标注为键时，就存在带键主题。这些关键字段作为主题实例的唯一标识符，用于组织和管理数据样本，
+从而根据指定的关键标准高效访问、检索和过滤数据。
+为了指定多个键，会使用单独的@key 注释。下面的示例展示了如何使用 IDL 格式定义带键信息的方法：
+KeyedMsgName.idl
+module package_name {
+  module msg {
+    struct KeyedMsgName {
+      @key long key;
+      string data;
+    };
+  };
+};
+OMG IDL（Interface Definition Language）本身是对象管理组织（OMG）制定的接口定义语言，用于描述分布式系统中的数据类型和接口。
+在 ROS 2 中，它被用作底层 DDS 的原生消息定义格式。ROS 2 的 .msg 文件在构建时，最终会被转换并生成等价的 IDL 定义，
+再交给 rosidl 工具链生成 C++、Python 等语言的代码。
+ros2 run rosidl_adapter msg2idl.py KeyedSensorDataMsg.msg
+
+内容过滤主题通过允许订阅方（读者方）指定他们希望接收的数据类型的标准，从而促进高效的数据分发。通过定义这些标准，
+可以过滤掉无关数据，应用只能专注于与其需求相关的信息。这一功能不仅减少了通过网络传输的数据量，还最大限度地减少了接收端的处理开销，
+从而提升系统性能和可扩展性。
+// Initialize a subscription with a content filter to receive data from sensors 2 to 4
+rclcpp::SubscriptionOptions sub_options;
+sub_options.content_filter_options.filter_expression =
+    "sensor_id >= 2 AND sensor_id <= 4 AND measurement > %0";
+sub_options.content_filter_options.expression_parameters = {
+std::to_string(SENSOR_TRIGGER)
+};
+
+// Create the subscription with the content filter options
+sub_ = create_subscription<demo_keys_filtering_cpp::msg::KeyedSensorDataMsg>("/robot/sensors",
+    rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local(),
+    callback,
+    sub_options);
