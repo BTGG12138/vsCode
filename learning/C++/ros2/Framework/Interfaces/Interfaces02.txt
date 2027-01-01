@@ -1,3 +1,28 @@
 source /opt/ros/lyrical/setup.bash
 ros2 run image_tools showimage
 ros2 run image_tools cam2image 
+这个神奇咒语将模拟本地回环设备上 5%的数据包丢失。如果你使用更高的图像分辨率（例如 --ros-args -p width：=640 -p height：=480），
+你可能想尝试更低的丢包率（例如 1%）。
+sudo tc qdisc add dev lo root netem loss 5%
+sudo tc qdisc delete dev lo root netem loss 5%
+
+在 ROS 2 中，服务质量（QoS）配置文件决定发布者与订阅者在 ROS 主题上通信的频率、可靠性以及整体性能。默认情况下，
+开发人员在创建发布者和订阅时会直接在其应用程序源代码中指定 QoS 设置。然而，硬编码的 QoS 设置使得将节点适应不同部署环境变得困难。
+例如，机器人在开发过程中可能通过有线千兆网络实现可靠的通信，但在部署时则需要通过有损无线连接进行尽最大努力的通信。
+为应对这一挑战，ROS 2 提供了 QoS 覆盖功能 。QoS 覆盖允许开发人员以只读的 ROS 2 参数形式，在层级参数前缀（qos_overrides.<topic>...） 
+下公开发布和订阅的 QoS 配置。用户随后可以通过 YAML 参数文件或命令行参数在节点启动时更改 QoS 策略，而无需重新编译或修改节点源代码。
+
+启用 QoS 覆盖时，节点会以层级命名模式声明只读参数：
+
+qos_overrides.<topic_name>.<entity_type>[_<id>].<policy_name>
+    <topic_name>：与发布者或订阅关联的主题名称。
+    <entity_type>：发布者或订阅 。
+    _<id>：指定实体标识符时附加的可选后缀。
+    <policy_name>：要覆盖的特定 QoS 策略。
+ros2 param dump /qos_overrides_talker
+
+ROS 2 底层换成了 DDS（数据分发服务），面向的是无线网络、实时系统和分布式环境。不同数据对通信的要求截然相反：
+激光雷达数据：频率极高，“最新一帧”的价值远高于“完整历史”，允许丢包以换取低延迟。
+控制指令：必须低延迟，过期的指令不能继续执行。
+地图数据：必须完整可靠，且后启动的节点也需要能拿到。
+QoS 就是用来为每条数据流精确描述其“时间价值、丢失代价和缓存需求”的契约。
